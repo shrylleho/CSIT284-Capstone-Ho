@@ -20,7 +20,6 @@ class HomeScreen extends StatelessWidget {
       ),
       body: Column(
         children: [
-          // Filter Chips Row
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
@@ -38,19 +37,20 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
 
-          // Feed List
           Expanded(
-            child: items.isEmpty
-                ? const Center(
-                    child: Text('No items found in this category.'),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 80),
-                    itemCount: items.length,
-                    itemBuilder: (context, index) {
-                      return ItemCard(item: items[index]);
-                    },
-                  ),
+            child: itemProvider.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : items.isEmpty
+                    ? const Center(
+                        child: Text('No items found in this category.'),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 80),
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          return ItemCard(item: items[index]);
+                        },
+                      ),
           ),
         ],
       ),

@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -20,38 +21,49 @@ class _AddItemScreenState extends State<AddItemScreen> {
   final _contactController = TextEditingController();
 
   String _selectedStatus = 'Lost';
-  String? _selectedImagePath;
+  Uint8List? _selectedImageBytes;
+  bool _isSubmitting = false;
 
   Future<void> _pickImage() async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(
       source: ImageSource.gallery,
-      imageQuality: 75,
+      maxWidth: 600,
+      imageQuality: 60,
     );
 
     if (pickedFile != null) {
+      final bytes = await pickedFile.readAsBytes();
       setState(() {
-        _selectedImagePath = pickedFile.path;
+        _selectedImageBytes = bytes;
       });
     }
   }
 
-  void _submitForm() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _submitForm() async {
+    if (!_formKey.currentState!.validate() || _isSubmitting) return;
+
+    setState(() {
+      _isSubmitting = true;
+    });
 
     final newItem = ItemModel(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: '',
       title: _titleController.text.trim(),
       description: _descriptionController.text.trim(),
       status: _selectedStatus,
       location: _locationController.text.trim(),
       contactInfo: _contactController.text.trim(),
-      imagePath: _selectedImagePath,
+      imageBase64:
+          _selectedImageBytes != null ? base64Encode(_selectedImageBytes!) : null,
       datePosted: DateTime.now(),
     );
 
-    context.read<ItemProvider>().addItem(newItem);
-    Navigator.pop(context);
+    await context.read<ItemProvider>().addItem(newItem);
+
+    if (mounted) {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -76,7 +88,6 @@ class _AddItemScreenState extends State<AddItemScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // Lost vs Found Toggle
             SegmentedButton<String>(
               segments: const [
                 ButtonSegment(
@@ -99,7 +110,6 @@ class _AddItemScreenState extends State<AddItemScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Image Picker Box
             GestureDetector(
               onTap: _pickImage,
               child: Container(
@@ -110,12 +120,12 @@ class _AddItemScreenState extends State<AddItemScreen> {
                   border: Border.all(color: colorScheme.outlineVariant),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: _selectedImagePath != null
+                child: _selectedImageBytes != null
                     ? Stack(
                         fit: StackFit.expand,
                         children: [
-                          Image.file(
-                            File(_selectedImagePath!),
+                          Image.memory(
+                            _selectedImageBytes!,
                             fit: BoxFit.cover,
                           ),
                           Positioned(
@@ -150,7 +160,6 @@ class _AddItemScreenState extends State<AddItemScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Item Name
             TextFormField(
               controller: _titleController,
               decoration: const InputDecoration(
@@ -164,7 +173,6 @@ class _AddItemScreenState extends State<AddItemScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Location
             TextFormField(
               controller: _locationController,
               decoration: const InputDecoration(
@@ -178,7 +186,6 @@ class _AddItemScreenState extends State<AddItemScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Description
             TextFormField(
               controller: _descriptionController,
               maxLines: 3,
@@ -193,7 +200,6 @@ class _AddItemScreenState extends State<AddItemScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Contact Info
             TextFormField(
               controller: _contactController,
               decoration: const InputDecoration(
@@ -207,13 +213,18 @@ class _AddItemScreenState extends State<AddItemScreen> {
             ),
             const SizedBox(height: 24),
 
-            // Submit Button
             FilledButton(
-              onPressed: _submitForm,
+              onPressed: _isSubmitting ? null : _submitForm,
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
-              child: const Text('Post to Board'),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Post to Board'),
             ),
           ],
         ),

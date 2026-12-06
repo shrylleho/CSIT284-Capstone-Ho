@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../models/item_model.dart';
 import '../screens/item_detail_screen.dart';
@@ -30,15 +30,14 @@ class ItemCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Thumbnail Image or Placeholder
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: SizedBox(
                   width: 85,
                   height: 85,
-                  child: item.imagePath != null
-                      ? Image.file(
-                          File(item.imagePath!),
+                  child: item.imageBase64 != null
+                      ? Image.memory(
+                          base64Decode(item.imageBase64!),
                           fit: BoxFit.cover,
                         )
                       : Container(
@@ -53,12 +52,10 @@ class ItemCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
 
-              // Item Details
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Status & Claimed Badges
                     Row(
                       children: [
                         Container(
@@ -108,7 +105,6 @@ class ItemCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
 
-                    // Title
                     Text(
                       item.title,
                       maxLines: 1,
@@ -122,7 +118,6 @@ class ItemCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
 
-                    // Location
                     Row(
                       children: [
                         Icon(

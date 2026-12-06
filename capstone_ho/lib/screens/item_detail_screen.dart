@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/item_model.dart';
@@ -23,13 +23,15 @@ class ItemDetailScreen extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
-              context.read<ItemProvider>().markAsClaimed(item.id);
-              Navigator.pop(dialogContext); // Close dialog
-              Navigator.pop(context); // Return to feed
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Item marked as claimed!')),
-              );
+            onPressed: () async {
+              await context.read<ItemProvider>().markAsClaimed(item.id);
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              if (context.mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Item marked as claimed!')),
+                );
+              }
             },
             child: const Text('Confirm'),
           ),
@@ -51,13 +53,12 @@ class ItemDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Full Image or Placeholder Banner
             SizedBox(
               width: double.infinity,
               height: 250,
-              child: item.imagePath != null
-                  ? Image.file(
-                      File(item.imagePath!),
+              child: item.imageBase64 != null
+                  ? Image.memory(
+                      base64Decode(item.imageBase64!),
                       fit: BoxFit.cover,
                     )
                   : Container(
@@ -75,7 +76,6 @@ class ItemDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Status Chips
                   Row(
                     children: [
                       Chip(
@@ -105,7 +105,6 @@ class ItemDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
-                  // Item Title
                   Text(
                     item.title,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -114,7 +113,6 @@ class ItemDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
 
-                  // Location Row
                   Row(
                     children: [
                       Icon(
@@ -133,7 +131,6 @@ class ItemDetailScreen extends StatelessWidget {
                   ),
                   const Divider(height: 32),
 
-                  // Description Section
                   Text(
                     'Description',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -147,7 +144,6 @@ class ItemDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
 
-                  // Contact Info Highlight Card
                   Card(
                     color: colorScheme.secondaryContainer,
                     child: Padding(
