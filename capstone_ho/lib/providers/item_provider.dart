@@ -1,16 +1,41 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../models/item_model.dart';
-import '../data/dummy_items.dart';
 
 class ItemProvider extends ChangeNotifier {
-  final List<ItemModel> _items = List.from(initialDummyItems);
-  String _filter = 'All'; // 'All', 'Lost', 'Found'
+  final CollectionReference _itemsCollection =
+      FirebaseFirestore.instance.collection('items');
+
+  List<ItemModel> _items = [];
+  String _filter = 'All';
+  bool _isLoading = true;
+  StreamSubscription? _subscription;
+
+  ItemProvider() {
+    _listenToItems();
+  }
 
   String get filter => _filter;
+  bool get isLoading => _isLoading;
 
   List<ItemModel> get filteredItems {
     if (_filter == 'All') return _items;
     return _items.where((item) => item.status == _filter).toList();
+  }
+
+  void _listenToItems() {
+    _subscription = _itemsCollection
+        .orderBy('datePosted', descending: true)
+        .snapshots()
+        .listen((snapshot) {
+      _items = snapshot.docs
+          .map((doc) =>
+              ItemModel.fromMap(doc.id, doc.data() as Map<String, dynamic>))
+          .toList();
+      _isLoading = false;
+      notifyListeners();
+    });
   }
 
   void setFilter(String newFilter) {
@@ -18,16 +43,17 @@ class ItemProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addItem(ItemModel item) {
-    _items.insert(0, item);
-    notifyListeners();
+  Future<void> addItem(ItemModel item) async {
+    await _itemsCollection.add(item.toMap());
   }
 
-  void markAsClaimed(String id) {
-    final index = _items.indexWhere((item) => item.id == id);
-    if (index != -1) {
-      _items[index].isClaimed = true;
-      notifyListeners();
-    }
+  Future<void> markAsClaimed(String id) async {
+    await _itemsCollection.doc(id).update({'isClaimed': true});
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
   }
 }
