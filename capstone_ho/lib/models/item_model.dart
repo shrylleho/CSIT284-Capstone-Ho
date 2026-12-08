@@ -36,17 +36,18 @@ class ItemModel {
     };
   }
 
-  factory ItemModel.fromMap(String id, Map<String, dynamic> map) {
+  factory ItemModel.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
     return ItemModel(
-      id: id,
-      title: map['title'] ?? '',
-      description: map['description'] ?? '',
-      status: map['status'] ?? 'Lost',
-      location: map['location'] ?? '',
-      contactInfo: map['contactInfo'] ?? '',
-      imageBase64: map['imageBase64'],
-      datePosted: (map['datePosted'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      isClaimed: map['isClaimed'] ?? false,
+      id: doc.id,
+      title: data['title'] ?? '',
+      description: data['description'] ?? '',
+      status: data['status'] ?? 'Lost',
+      location: data['location'] ?? '',
+      contactInfo: data['contactInfo'] ?? '',
+      imageBase64: data['imageBase64'],
+      datePosted: (data['datePosted'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      isClaimed: data['isClaimed'] ?? false,
     );
   }
 }

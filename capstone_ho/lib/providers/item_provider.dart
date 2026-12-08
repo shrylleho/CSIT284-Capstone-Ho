@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import '../models/item_model.dart';
 
 class ItemProvider extends ChangeNotifier {
-  final CollectionReference _itemsCollection =
+  final CollectionReference _itemsRef =
       FirebaseFirestore.instance.collection('items');
 
   List<ItemModel> _items = [];
   String _filter = 'All';
   bool _isLoading = true;
+  String? _errorMessage;
   StreamSubscription? _subscription;
 
   ItemProvider() {
@@ -18,6 +19,7 @@ class ItemProvider extends ChangeNotifier {
 
   String get filter => _filter;
   bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
 
   List<ItemModel> get filteredItems {
     if (_filter == 'All') return _items;
@@ -25,17 +27,24 @@ class ItemProvider extends ChangeNotifier {
   }
 
   void _listenToItems() {
-    _subscription = _itemsCollection
+    _subscription = _itemsRef
         .orderBy('datePosted', descending: true)
         .snapshots()
-        .listen((snapshot) {
-      _items = snapshot.docs
-          .map((doc) =>
-              ItemModel.fromMap(doc.id, doc.data() as Map<String, dynamic>))
-          .toList();
-      _isLoading = false;
-      notifyListeners();
-    });
+        .listen(
+      (snapshot) {
+        _items = snapshot.docs
+            .map((doc) => ItemModel.fromFirestore(doc))
+            .toList();
+        _isLoading = false;
+        _errorMessage = null;
+        notifyListeners();
+      },
+      onError: (_) {
+        _isLoading = false;
+        _errorMessage = 'Failed to load items from Firestore.';
+        notifyListeners();
+      },
+    );
   }
 
   void setFilter(String newFilter) {
@@ -43,12 +52,43 @@ class ItemProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addItem(ItemModel item) async {
-    await _itemsCollection.add(item.toMap());
+  Future<bool> addItem(ItemModel item) async {
+    try {
+      await _itemsRef.add(item.toMap());
+      _errorMessage = null;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      _errorMessage = 'Could not post item. Please try again.';
+      notifyListeners();
+      return false;
+    }
   }
 
-  Future<void> markAsClaimed(String id) async {
-    await _itemsCollection.doc(id).update({'isClaimed': true});
+  Future<bool> markAsClaimed(String id) async {
+    try {
+      await _itemsRef.doc(id).update({'isClaimed': true});
+      _errorMessage = null;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      _errorMessage = 'Could not update claimed status.';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteItem(String id) async {
+    try {
+      await _itemsRef.doc(id).delete();
+      _errorMessage = null;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      _errorMessage = 'Could not delete item.';
+      notifyListeners();
+      return false;
+    }
   }
 
   @override

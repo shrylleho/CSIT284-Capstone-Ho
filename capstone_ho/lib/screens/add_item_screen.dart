@@ -59,10 +59,19 @@ class _AddItemScreenState extends State<AddItemScreen> {
       datePosted: DateTime.now(),
     );
 
-    await context.read<ItemProvider>().addItem(newItem);
+    final success = await context.read<ItemProvider>().addItem(newItem);
 
-    if (mounted) {
+    if (!mounted) return;
+    setState(() {
+      _isSubmitting = false;
+    });
+
+    if (success) {
       Navigator.pop(context);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to post item. Please try again.')),
+      );
     }
   }
 
@@ -81,152 +90,152 @@ class _AddItemScreenState extends State<AddItemScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: colorScheme.surfaceContainerLow,
         title: const Text('Post Lost or Found Item'),
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(
-                  value: 'Lost',
-                  label: Text('I Lost Something'),
-                  icon: Icon(Icons.search),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(
+                      value: 'Lost',
+                      label: Text('I Lost Something'),
+                      icon: Icon(Icons.search),
+                    ),
+                    ButtonSegment(
+                      value: 'Found',
+                      label: Text('I Found Something'),
+                      icon: Icon(Icons.check_circle_outline),
+                    ),
+                  ],
+                  selected: {_selectedStatus},
+                  onSelectionChanged: (Set<String> newSelection) {
+                    setState(() {
+                      _selectedStatus = newSelection.first;
+                    });
+                  },
                 ),
-                ButtonSegment(
-                  value: 'Found',
-                  label: Text('I Found Something'),
-                  icon: Icon(Icons.check_circle_outline),
+                const SizedBox(height: 16),
+                GestureDetector(
+                  onTap: _pickImage,
+                  child: Container(
+                    height: 190,
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colorScheme.outlineVariant),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: _selectedImageBytes != null
+                        ? Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Image.memory(
+                                _selectedImageBytes!,
+                                fit: BoxFit.cover,
+                              ),
+                              Positioned(
+                                right: 8,
+                                bottom: 8,
+                                child: FilledButton.tonalIcon(
+                                  onPressed: _pickImage,
+                                  icon: const Icon(Icons.edit, size: 16),
+                                  label: const Text('Change'),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.add_a_photo_outlined,
+                                size: 40,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Tap to attach a photo (Optional)',
+                                style: TextStyle(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Item Name *',
+                    hintText: 'e.g., Black Hydro Flask, Student ID',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? 'Please enter the item name'
+                      : null,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _locationController,
+                  decoration: const InputDecoration(
+                    labelText: 'Location *',
+                    hintText: 'e.g., CCS Lab 3, Main Canteen',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? 'Please specify where it was lost or found'
+                      : null,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _descriptionController,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Description *',
+                    hintText: 'Color, brand, distinguishing marks...',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? 'Please provide a brief description'
+                      : null,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _contactController,
+                  decoration: const InputDecoration(
+                    labelText: 'Contact Info *',
+                    hintText: 'Phone number, FB name, or School Email',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? 'Contact info is required so others can reach you'
+                      : null,
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: _isSubmitting ? null : _submitForm,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Post to Board'),
                 ),
               ],
-              selected: {_selectedStatus},
-              onSelectionChanged: (Set<String> newSelection) {
-                setState(() {
-                  _selectedStatus = newSelection.first;
-                });
-              },
             ),
-            const SizedBox(height: 16),
-
-            GestureDetector(
-              onTap: _pickImage,
-              child: Container(
-                height: 180,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colorScheme.outlineVariant),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: _selectedImageBytes != null
-                    ? Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.memory(
-                            _selectedImageBytes!,
-                            fit: BoxFit.cover,
-                          ),
-                          Positioned(
-                            right: 8,
-                            bottom: 8,
-                            child: FilledButton.tonalIcon(
-                              onPressed: _pickImage,
-                              icon: const Icon(Icons.edit, size: 16),
-                              label: const Text('Change'),
-                            ),
-                          ),
-                        ],
-                      )
-                    : Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_a_photo_outlined,
-                            size: 40,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Tap to attach a photo (Optional)',
-                            style: TextStyle(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            TextFormField(
-              controller: _titleController,
-              decoration: const InputDecoration(
-                labelText: 'Item Name *',
-                hintText: 'e.g., Black Hydro Flask, Student ID',
-                border: OutlineInputBorder(),
-              ),
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Please enter the item name'
-                  : null,
-            ),
-            const SizedBox(height: 16),
-
-            TextFormField(
-              controller: _locationController,
-              decoration: const InputDecoration(
-                labelText: 'Location *',
-                hintText: 'e.g., CCS Lab 3, Main Canteen',
-                border: OutlineInputBorder(),
-              ),
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Please specify where it was lost or found'
-                  : null,
-            ),
-            const SizedBox(height: 16),
-
-            TextFormField(
-              controller: _descriptionController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Description *',
-                hintText: 'Color, brand, distinguishing marks...',
-                border: OutlineInputBorder(),
-              ),
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Please provide a brief description'
-                  : null,
-            ),
-            const SizedBox(height: 16),
-
-            TextFormField(
-              controller: _contactController,
-              decoration: const InputDecoration(
-                labelText: 'Contact Info *',
-                hintText: 'Phone number, FB name, or School Email',
-                border: OutlineInputBorder(),
-              ),
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Contact info is required so others can reach you'
-                  : null,
-            ),
-            const SizedBox(height: 24),
-
-            FilledButton(
-              onPressed: _isSubmitting ? null : _submitForm,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: _isSubmitting
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Post to Board'),
-            ),
-          ],
+          ),
         ),
       ),
     );
