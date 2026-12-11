@@ -50,6 +50,16 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton.icon(
+              onPressed: () => context.read<ItemProvider>().logout(),
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Logout'),
+            ),
+          ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(
