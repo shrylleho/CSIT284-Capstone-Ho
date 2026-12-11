@@ -10,41 +10,59 @@ class ItemDetailScreen extends StatelessWidget {
   const ItemDetailScreen({super.key, required this.item});
 
   void _confirmMarkAsClaimed(BuildContext context) {
+    bool isUpdating = false;
+
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Mark as Claimed?'),
-        content: const Text(
-          'This will mark the item as resolved on the board. Continue?',
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Mark as Claimed?'),
+          content: const Text(
+            'This will mark the item as resolved on the board. Continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: isUpdating ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isUpdating
+                  ? null
+                  : () async {
+                      setDialogState(() => isUpdating = true);
+                      final success = await context
+                          .read<ItemProvider>()
+                          .markAsClaimed(item.id);
+                      if (dialogContext.mounted) Navigator.pop(dialogContext);
+                      if (context.mounted) {
+                        if (success) {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Item marked as claimed!'),
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content:
+                                  Text('Failed to update status. Try again.'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+              child: isUpdating
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Confirm'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final success =
-                  await context.read<ItemProvider>().markAsClaimed(item.id);
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
-              if (context.mounted) {
-                if (success) {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Item marked as claimed!')),
-                  );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Failed to update status. Try again.'),
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Confirm'),
-          ),
-        ],
       ),
     );
   }
