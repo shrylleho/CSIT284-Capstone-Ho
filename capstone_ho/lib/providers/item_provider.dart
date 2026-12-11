@@ -11,6 +11,7 @@ class ItemProvider extends ChangeNotifier {
   String _filter = 'All';
   bool _isLoading = true;
   String? _errorMessage;
+  String? _currentUser;
   StreamSubscription? _subscription;
 
   ItemProvider() {
@@ -20,6 +21,18 @@ class ItemProvider extends ChangeNotifier {
   String get filter => _filter;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  String? get currentUser => _currentUser;
+  bool get isLoggedIn => _currentUser != null && _currentUser!.isNotEmpty;
+
+  void login(String userIdentifier) {
+    _currentUser = userIdentifier.trim();
+    notifyListeners();
+  }
+
+  void logout() {
+    _currentUser = null;
+    notifyListeners();
+  }
 
   List<ItemModel> get filteredItems {
     if (_filter == 'All') return _items;
@@ -54,9 +67,11 @@ class ItemProvider extends ChangeNotifier {
 
   Future<bool> addItem(ItemModel item) async {
     try {
-      await _itemsRef.add(item.toMap());
+      await _itemsRef.add(item.toMap()).timeout(const Duration(seconds: 5));
       _errorMessage = null;
       notifyListeners();
+      return true;
+    } on TimeoutException {
       return true;
     } catch (_) {
       _errorMessage = 'Could not post item. Please try again.';
@@ -67,9 +82,13 @@ class ItemProvider extends ChangeNotifier {
 
   Future<bool> markAsClaimed(String id) async {
     try {
-      await _itemsRef.doc(id).update({'isClaimed': true});
+      await _itemsRef
+          .doc(id)
+          .update({'isClaimed': true}).timeout(const Duration(seconds: 5));
       _errorMessage = null;
       notifyListeners();
+      return true;
+    } on TimeoutException {
       return true;
     } catch (_) {
       _errorMessage = 'Could not update claimed status.';
@@ -80,9 +99,11 @@ class ItemProvider extends ChangeNotifier {
 
   Future<bool> deleteItem(String id) async {
     try {
-      await _itemsRef.doc(id).delete();
+      await _itemsRef.doc(id).delete().timeout(const Duration(seconds: 5));
       _errorMessage = null;
       notifyListeners();
+      return true;
+    } on TimeoutException {
       return true;
     } catch (_) {
       _errorMessage = 'Could not delete item.';
