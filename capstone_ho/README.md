@@ -13,3 +13,6 @@ Week 1: Setting up the dummy data, models and providers
 
 
 Week 2: UI & UX improvements, implemented firestore
+
+
+Week 3: Final polishing, bug fixes and creating simple log-in screen
